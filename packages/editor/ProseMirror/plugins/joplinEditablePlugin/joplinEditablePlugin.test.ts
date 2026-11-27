@@ -35,6 +35,8 @@ const findEditorDialog = () => {
 	};
 };
 
+const codeBlockHtml = '<div class="joplin-editable"><pre class="joplin-source" hidden data-joplin-language="js" data-joplin-source-open="```js&#10;" data-joplin-source-close="&#10;```">const answer = 42;</pre><pre class="hljs" contenteditable="true"><code>const answer = 42;</code></pre></div>';
+
 describe('joplinEditablePlugin', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
@@ -69,6 +71,82 @@ describe('joplinEditablePlugin', () => {
 		const dialog = findEditorDialog();
 		expect(dialog.editor).toBeTruthy();
 		expect(dialog.submitButton).toBeTruthy();
+	});
+
+	test('code blocks should have a copy button', async () => {
+		const writeText = jest.fn(async () => {});
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: { writeText },
+		});
+		const editor = createEditor(codeBlockHtml);
+		const copyButton = editor.dom.querySelector<HTMLButtonElement>('.copy-code-button');
+
+		copyButton.click();
+
+		expect(writeText).toHaveBeenCalledWith('const answer = 42;');
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(copyButton.textContent).toBe('');
+		expect(copyButton.querySelector('svg').getAttribute('data-code-block-icon')).toBe('check');
+		expect(copyButton.classList).toContain('-copied');
+		await jest.advanceTimersByTimeAsync(3000);
+		expect(copyButton.querySelector('svg').getAttribute('data-code-block-icon')).toBe('copy');
+		expect(copyButton.classList).not.toContain('-copied');
+	});
+
+	test('code blocks should edit inline instead of opening a dialog', async () => {
+		const editor = createEditor(codeBlockHtml);
+		editor.dom.querySelector<HTMLButtonElement>('.edit-code-button').click();
+
+		const inlineEditor = editor.dom.querySelector<HTMLTextAreaElement>('.source-code-editor textarea');
+		expect(inlineEditor).toBeTruthy();
+		expect(findEditorDialog()).toBeNull();
+		expect(editor.dom.querySelector('.joplin-editable-content').getAttribute('contenteditable')).toBe('false');
+		expect(editor.dom.querySelector('.joplin-editable-content pre.hljs').hasAttribute('contenteditable')).toBe(false);
+
+		const languageSelect = editor.dom.querySelector<HTMLSelectElement>('.source-code-language select');
+		languageSelect.value = 'python';
+		languageSelect.dispatchEvent(new Event('change'));
+		expect(editor.state.doc.toJSON()).toMatchObject({
+			content: [{
+				type: 'joplinEditableBlock',
+				attrs: {
+					language: 'python',
+					openCharacters: '```python\n',
+				},
+			}],
+		});
+
+		inlineEditor.value = 'console.log("updated");';
+		inlineEditor.dispatchEvent(new Event('input'));
+		expect(editor.state.doc.toJSON()).toMatchObject({
+			content: [{
+				type: 'joplinEditableBlock',
+				attrs: { source: 'console.log("updated");' },
+			}],
+		});
+
+		await jest.advanceTimersByTimeAsync(Second);
+		const doneButton = editor.dom.querySelector<HTMLButtonElement>('.source-code-editor > .done');
+		expect(doneButton.textContent).toBe('Done');
+		doneButton.click();
+		expect(editor.dom.querySelector('.source-code-editor')).toBeNull();
+		expect(editor.dom.querySelector<HTMLElement>('.joplin-editable-content').hidden).toBe(false);
+	});
+
+	test('code block wrap control should toggle wrapping', () => {
+		const editor = createEditor(codeBlockHtml);
+		const wrapButton = editor.dom.querySelector<HTMLButtonElement>('.wrap-code-button');
+		expect(editor.dom.querySelectorAll('.code-block-editable > .actions button')).toHaveLength(3);
+
+		wrapButton.click();
+		expect(editor.dom.querySelector('.code-block-editable').classList).toContain('joplin-code-block-wrapped');
+		expect(wrapButton.getAttribute('aria-pressed')).toBe('true');
+
+		wrapButton.click();
+		expect(editor.dom.querySelector('.code-block-editable').classList).not.toContain('joplin-code-block-wrapped');
+		expect(wrapButton.getAttribute('aria-pressed')).toBe('false');
 	});
 
 	test('editing the content of an editor dialog should update the source block', async () => {

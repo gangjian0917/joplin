@@ -24,3 +24,110 @@
 	display: block;
 	opacity: 0.9;
 }
+
+.code-block-editable:hover > .actions {
+	display: block;
+	opacity: 0.9;
+}
+
+.code-block-editable {
+	padding-top: 22px;
+}
+
+.code-block-editable:hover,
+.code-block-editable.-selected {
+	outline: none !important;
+}
+
+.code-block-editable > .joplin-editable-content,
+.code-block-editable > .joplin-editable-content * {
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.code-block-editable > .joplin-editable-content > pre.hljs {
+	margin-top: 0;
+}
+
+.code-block-editable > .actions {
+	display: flex;
+	gap: 5px;
+}
+
+.code-block-editable > .actions button {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 26px;
+	height: 26px;
+	padding: 4px;
+	border: 0;
+	background: transparent;
+	color: var(--joplin-color);
+	cursor: pointer;
+}
+
+.code-block-editable > .actions button svg {
+	display: block;
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.code-block-editable > .actions button:hover,
+.code-block-editable > .actions button.-active {
+	opacity: 0.72;
+}
+
+.code-block-editable > .actions .copy-code-button.-copied {
+	color: var(--joplin-color-correct);
+}
+
+.code-block-editable.joplin-code-block-wrapped > .joplin-editable-content > pre.hljs {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.source-code-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	outline: none;
+}
+
+.source-code-editor:hover,
+.source-code-editor:focus-within {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+.source-code-language {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.source-code-language select {
+	padding: 4px 8px;
+}
+
+.source-code-editor > .done {
+	align-self: flex-end;
+	padding: 6px 12px;
+	border: 1px solid #42c731;
+	border-radius: 6px;
+	background: #42c731;
+	color: #fff;
+	cursor: pointer;
+}
+
+.source-code-editor > .done:hover {
+	border-color: #37b52b;
+	background: #37b52b;
+}

@@ -377,3 +377,5 @@ titlebar
 subscreen
 gangjian
 meizu
+Consolas
+Neue

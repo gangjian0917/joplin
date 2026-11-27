@@ -8,6 +8,8 @@ import { MarkupToHtml } from '@joplin/renderer';
 import { getGlobalSettings } from '@joplin/renderer/types';
 import hljs from '@joplin/renderer/highlight';
 import Setting from '@joplin/lib/models/Setting';
+import { addCodeBlockControls, isFencedCodeBlock } from './codeBlockUtils';
+import { focus } from '@joplin/lib/utils/focusHandler';
 
 interface Props {
 	editor: Editor;
@@ -80,6 +82,101 @@ function editableInnerHtml(html: string): string {
 	const editable = temp.getElementsByClassName('joplin-editable');
 	if (!editable.length) throw new Error(`Invalid joplin-editable: ${html}`);
 	return editable[0].innerHTML;
+}
+
+function openInlineCodeEditor(
+	editor: Editor,
+	markupToHtml: RefObject<MarkupToHtmlHandler>,
+	dispatchDidUpdate: DispatchDidUpdateCallback,
+	editable: Element,
+	onEdit: (editable: HTMLElement)=> void,
+) {
+	const existingEditor = editable.querySelector<HTMLTextAreaElement>('.joplin-code-block-editor-input');
+	if (existingEditor) {
+		focus('TinyMCE::inlineCodeEditor', existingEditor);
+		return;
+	}
+
+	const source = findBlockSource(editable);
+	const doc = editable.ownerDocument;
+	const editorContainer = doc.createElement('div');
+	editorContainer.classList.add('joplin-code-block-editor');
+	editorContainer.setAttribute('contenteditable', 'true');
+	editorContainer.setAttribute('data-mce-bogus', 'all');
+
+	const languageLabel = doc.createElement('label');
+	languageLabel.classList.add('joplin-code-block-editor-language');
+	languageLabel.appendChild(doc.createTextNode(_('Language')));
+
+	const languageSelect = doc.createElement('select');
+	languageSelect.setAttribute('aria-label', _('Language'));
+	const languages = Array.from(new Set([
+		...hljs.listLanguages(),
+		source.language,
+	])).filter(Boolean).sort();
+	for (const language of ['', ...languages]) {
+		const option = doc.createElement('option');
+		option.value = language;
+		option.textContent = language || _('Plain text');
+		languageSelect.appendChild(option);
+	}
+	languageSelect.value = source.language;
+	languageLabel.appendChild(languageSelect);
+
+	const textArea = doc.createElement('textarea');
+	textArea.classList.add('joplin-code-block-editor-input');
+	textArea.rows = 10;
+	textArea.value = source.content;
+
+	const doneButton = doc.createElement('button');
+	doneButton.type = 'button';
+	doneButton.classList.add('joplin-code-block-editor-done');
+	doneButton.textContent = 'Done';
+
+	for (const child of editable.children) {
+		if (child !== source.node) child.setAttribute('hidden', '');
+	}
+	editorContainer.append(languageLabel, textArea, doneButton);
+	editable.appendChild(editorContainer);
+
+	const fence = source.openCharacters.match(/^(`{3,}|~{3,})/);
+	if (!fence) {
+		throw new Error('Unable to determine the code fence.');
+	}
+	const openingInfo = source.openCharacters.slice(fence[0].length).split('\n', 1)[0];
+	const openingInfoSuffix = openingInfo.replace(/^\S*/, '');
+	let language = source.language;
+	const updateSourceLanguage = () => {
+		language = languageSelect.value;
+		source.node.setAttribute('data-joplin-language', language);
+		source.node.setAttribute('data-joplin-source-open', `${fence[0]}${language}${openingInfoSuffix}\n`);
+		editor.fire(TinyMceEditorEvents.JoplinChange);
+		dispatchDidUpdate(editor);
+	};
+	languageSelect.addEventListener('change', updateSourceLanguage);
+
+	const tabHandler = enableTextAreaTab([textArea]);
+	textArea.addEventListener('input', () => {
+		source.node.textContent = textArea.value;
+		editor.fire(TinyMceEditorEvents.JoplinChange);
+		dispatchDidUpdate(editor);
+	});
+
+	doneButton.addEventListener('click', async () => {
+		const md = `${fence[0]}${language}${openingInfoSuffix}\n${textArea.value}${source.closeCharacters}`;
+		const result = await markupToHtml.current(
+			MarkupToHtml.MARKUP_LANGUAGE_MARKDOWN,
+			md,
+			{ bodyOnly: true, globalSettings: getGlobalSettings(Setting) },
+		);
+		editable.innerHTML = editableInnerHtml(result.html);
+		addCodeBlockControls(editor.getBody(), onEdit);
+		tabHandler.remove();
+		editor.fire(TinyMceEditorEvents.JoplinChange);
+		dispatchDidUpdate(editor);
+	});
+
+	focus('TinyMCE::inlineCodeEditor', textArea);
 }
 
 function openEditDialog(
@@ -175,6 +272,10 @@ const useEditDialog = ({
 }: Props): EditDialogControl => {
 	return useMemo(() => {
 		const edit = (editable: Element|null) => {
+			if (editable && isFencedCodeBlock(editable)) {
+				openInlineCodeEditor(editor, markupToHtml, dispatchDidUpdate, editable, edit);
+				return;
+			}
 			openEditDialog(editor, markupToHtml, dispatchDidUpdate, editable);
 		};
 

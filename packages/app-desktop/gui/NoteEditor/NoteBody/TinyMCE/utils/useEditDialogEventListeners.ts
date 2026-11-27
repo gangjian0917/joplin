@@ -2,16 +2,34 @@ import { Editor } from 'tinymce';
 import { EditDialogControl } from './useEditDialog';
 import { useEffect } from 'react';
 import { TinyMceEditorEvents } from './types';
+import { addCodeBlockControls, setCodeBlockContentEditable } from './codeBlockUtils';
 
 const useEditDialogEventListeners = (editor: Editor|null, editDialog: EditDialogControl) => {
 	useEffect(() => {
 		if (!editor) return () => {};
 
+		const updateCodeBlockButtons = () => {
+			addCodeBlockControls(editor.getBody(), editable => editDialog.editExisting(editable));
+		};
+		const prepareCodeBlockSerialization = () => setCodeBlockContentEditable(editor.getBody(), false);
+		const restoreCodeBlockSelection = () => updateCodeBlockButtons();
+		updateCodeBlockButtons();
+		editor.on('SetContent', updateCodeBlockButtons);
+		editor.on('BeforeGetContent', prepareCodeBlockSerialization);
+		editor.on('GetContent', restoreCodeBlockSelection);
+
 		const dblClickHandler = (event: Event) => {
-			editDialog.editExisting(event.target as Node);
+			const target = event.target as Element|null;
+			if (!target || typeof target.closest !== 'function') return;
+			if (target.closest('.joplin-code-block-actions, .joplin-code-block-editor')) return;
+			if (target.closest('.joplin-code-block pre.hljs')) return;
+			editDialog.editExisting(target);
 		};
 
 		const keyDownHandler = (event: KeyboardEvent) => {
+			const target = event.target as Element|null;
+			if (target && typeof target.closest === 'function' && target.closest('.joplin-code-block-editor')) return;
+
 			const hasModifiers = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
 			if (event.code === 'Enter' && !event.isComposing && !hasModifiers) {
 				const selection = editor.selection.getNode();
@@ -27,6 +45,9 @@ const useEditDialogEventListeners = (editor: Editor|null, editDialog: EditDialog
 		return () => {
 			editor.off(TinyMceEditorEvents.KeyDown, keyDownHandler);
 			editor.off('DblClick', dblClickHandler);
+			editor.off('SetContent', updateCodeBlockButtons);
+			editor.off('BeforeGetContent', prepareCodeBlockSerialization);
+			editor.off('GetContent', restoreCodeBlockSelection);
 		};
 	}, [editor, editDialog]);
 };

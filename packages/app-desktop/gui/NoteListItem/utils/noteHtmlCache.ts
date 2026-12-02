@@ -1,6 +1,7 @@
 import { NoteEntity } from '@joplin/lib/services/database/types';
 import Note from '@joplin/lib/models/Note';
 import { formatMsToRelative } from '@joplin/utils/time';
+import { noteListDateLabel, noteUpdatedTime } from '@joplin/lib/services/noteList/noteListPresentation';
 
 // Cache of rendered note item HTML, keyed by note ID. When a note item is
 // mounted during fast scrolling it can synchronously show the last rendered
@@ -66,9 +67,12 @@ export const renderNotePlaceholderHtml = (note: NoteEntity, isSelected: boolean)
 	return `
 		<div class="${contentClasses}">
 			${todoHtml}
-			<div class="title" data-id="${note.id}">
-				<i class="watchedicon fa fa-share-square"></i>
-				<span>${escapedTitle}</span>
+			<div class="details">
+				<div class="title" data-id="${note.id}">
+					<i class="watchedicon fa fa-share-square"></i>
+					<span>${escapedTitle}</span>
+				</div>
+				<div class="preview"><span class="date">${noteListDateLabel(noteUpdatedTime(note))}</span></div>
 			</div>
 		</div>`;
 };

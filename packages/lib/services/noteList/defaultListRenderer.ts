@@ -3,6 +3,10 @@ import CommandService from '../CommandService';
 import { ItemFlow, ListRenderer, OnClickEvent } from '../plugins/api/noteListType';
 import checkboxPieCss from './checkboxPieCss';
 import isNoteLockEnabled from '../noteLock/isNoteLockEnabled';
+import Resource from '../../models/Resource';
+import markdownUtils from '../../markdownUtils';
+import { toForwardSlashes } from '@joplin/utils/path';
+import { noteBodyToPreviewText, noteListDateLabel, noteUpdatedTime } from './noteListPresentation';
 
 interface CheckboxStats {
 	total: number;
@@ -19,6 +23,12 @@ interface Props {
 		todo_completed: number;
 		is_locked: number;
 		checkboxes: CheckboxStats | null;
+		body: string;
+		updated_time?: number;
+		user_updated_time?: number;
+		previewText?: string;
+		previewImageUrl?: string;
+		displayDate?: string;
 	};
 	item: {
 		// index: number;
@@ -38,7 +48,7 @@ const renderer: ListRenderer = {
 
 	itemSize: {
 		width: 0,
-		height: 36,
+		height: 90,
 	},
 
 	dependencies: [
@@ -55,24 +65,19 @@ const renderer: ListRenderer = {
 		'note.title',
 		'note.todo_completed',
 		'note.todoStatusText',
+		'note.body',
+		'note.updated_time',
+		'note.user_updated_time',
 	],
 
 	itemCss: // css
 		`
 		& {
 			box-sizing: border-box;
-			padding: 1.5px 0;
+			position: relative;
+			padding: 3px 12px;
 		}
 
-		> .content.-selected {
-			background-color: var(--joplin-note-list-selected-background-color, var(--joplin-selected-color));
-		}
-
-		&:hover > .content:not(.-selected),
-		&.-focus-visible > .content:not(.-selected) {
-			background-color: var(--joplin-background-color-hover3);
-		}
-	
 		> .content {
 			display: flex;
 			box-sizing: border-box;
@@ -80,8 +85,24 @@ const renderer: ListRenderer = {
 			width: 100%;
 			height: 100%;
 			border-radius: 8px;
-			padding: 0 12px;
+			align-items: center;
+			gap: 10px;
+			padding: 1px 12px;
 			transition: background-color 0.12s ease;
+
+			> .details {
+				flex: 1 1 0%;
+				min-width: 0;
+				overflow: hidden;
+			}
+
+			> .thumbnail {
+				width: 60px;
+				height: 60px;
+				flex: 0 0 60px;
+				border-radius: 7px;
+				object-fit: cover;
+			}
 	
 			> .checkbox {
 				display: flex;
@@ -93,16 +114,14 @@ const renderer: ListRenderer = {
 				}
 			}
 	
-			> .title {
+			.title {
 				font-family: var(--joplin-font-family);
-				font-size: var(--joplin-font-size);
-				font-weight: 500;
-				letter-spacing: -0.006em;
+				font-size: 16px;
+				font-weight: 650;
 				text-decoration: none;
 				color: var(--joplin-color);
 				cursor: default;
 				white-space: nowrap;
-				flex: 1 1 0%;
 				min-width: 0;
 				display: flex;
 				align-items: center;
@@ -124,7 +143,26 @@ const renderer: ListRenderer = {
 					padding-right: 4px;
 					color: var(--joplin-color);
 				}
-	
+			}
+
+			> .details > .preview {
+				margin-top: 4px;
+				color: var(--joplin-color-faded);
+				font-family: var(--joplin-font-family);
+				font-size: 13px;
+				font-weight: 300;
+				line-height: 1.45;
+				display: -webkit-box;
+				-webkit-box-orient: vertical;
+				-webkit-line-clamp: 2;
+				overflow: hidden;
+				overflow-wrap: anywhere;
+			}
+
+			> .details > .preview > .date {
+				margin-right: 5px;
+				color: var(--joplin-color);
+				font-weight: 400;
 			}
 
 			> .checkbox-pie {
@@ -136,42 +174,43 @@ const renderer: ListRenderer = {
 
 		${checkboxPieCss}
 
-		> .content.-shared {
-			> .title {
-				color: var(--joplin-color-warn3);
-			}
+		> .content.-selected,
+		&:hover > .content:not(.-selected),
+		&.-focus-visible > .content:not(.-selected) {
+			background-color: var(--joplin-note-list-selected-background-color, var(--joplin-selected-color));
 		}
 
-		> .content.-published {
-			> .title {
-				color: var(--joplin-color4);
-			}
+		&:hover > .content:not(.-selected),
+		&.-focus-visible > .content:not(.-selected) {
+			background-color: var(--joplin-background-color-hover3);
 		}
 
-		> .content.-selected > .title {
+		> .content.-shared .title {
+			color: var(--joplin-color-warn3);
+		}
+
+		> .content.-published .title {
+			color: var(--joplin-color4);
+		}
+
+		> .content.-selected .title {
 			font-weight: 600;
 		}
 
-		> .content.-selected > .title,
-		> .content.-published.-selected > .title,
-		> .content.-shared.-selected > .title,
-		> .content.-selected > .title > .watchedicon,
-		> .content.-selected > .title > .lockedicon {
+		> .content.-selected .title,
+		> .content.-published.-selected .title,
+		> .content.-shared.-selected .title,
+		> .content.-selected .title > .watchedicon,
+		> .content.-selected .title > .lockedicon {
 			color: var(--joplin-note-list-selected-text-color, var(--joplin-selected-text-color, var(--joplin-color)));
 		}
 
-		> .content.-completed {
-			> .title {
-				opacity: 0.5;
-			}
+		> .content.-completed .title {
+			opacity: 0.5;
 		}
 
-		> .content.-watched {
-			> .title {
-				> .watchedicon {
-					display: inline;
-				}
-			}
+		> .content.-watched .title > .watchedicon {
+			display: inline;
 		}
 	`,
 
@@ -199,11 +238,15 @@ const renderer: ListRenderer = {
 					>
 				</div>
 			{{/note.is_todo}}
-			<div class="title" data-id="{{note.id}}">
-				<i class="watchedicon fa fa-share-square"></i>
-				{{#note.is_locked}}<i class="lockedicon fa fa-lock"></i>{{/note.is_locked}}
-				<span>{{note.title}}</span>
+			<div class="details">
+				<div class="title" data-id="{{note.id}}">
+					<i class="watchedicon fa fa-share-square"></i>
+					{{#note.is_locked}}<i class="lockedicon fa fa-lock"></i>{{/note.is_locked}}
+					<span>{{note.title}}</span>
+				</div>
+				<div class="preview"><span class="date">{{note.displayDate}}</span>{{note.previewText}}</div>
 			</div>
+			{{#note.previewImageUrl}}<img class="thumbnail" src="{{note.previewImageUrl}}" alt="">{{/note.previewImageUrl}}
 			{{#checkboxStats}}
 				<div class="checkbox-pie" title="{{checked}}/{{total}}">
 					{{#isComplete}}
@@ -218,9 +261,34 @@ const renderer: ListRenderer = {
 	`,
 
 	onRenderNote: async (props: Props) => {
+		const updatedTime = noteUpdatedTime(props.note);
+		const noteBody = props.note.body ?? '';
+		let previewImageUrl = '';
+		const imageUrls = [
+			...markdownUtils.extractImageUrls(noteBody),
+			...[...noteBody.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(match => match[1]),
+		];
+		for (const imageUrl of imageUrls) {
+			if (!Resource.isResourceUrl(imageUrl)) continue;
+			const resource = await Resource.load(Resource.urlToId(imageUrl), {
+				fields: ['id', 'mime', 'file_extension', 'encryption_blob_encrypted'],
+			});
+			if (!resource || !Resource.isSupportedImageMimeType(resource.mime) || resource.encryption_blob_encrypted) continue;
+			if (await Resource.readyStatus(resource) !== 'ok') continue;
+			const path = toForwardSlashes(Resource.fullPath(resource));
+			previewImageUrl = `joplin-content://note-viewer/${encodeURI(path)}`;
+			break;
+		}
+
 		return {
 			...props,
-			note: { ...props.note, is_locked: isNoteLockEnabled() ? props.note.is_locked : 0 },
+			note: {
+				...props.note,
+				is_locked: isNoteLockEnabled() ? props.note.is_locked : 0,
+				previewText: noteBodyToPreviewText(noteBody),
+				previewImageUrl,
+				displayDate: noteListDateLabel(updatedTime),
+			},
 			checkboxStats: props.note.checkboxes,
 		};
 	},

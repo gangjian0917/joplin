@@ -82,6 +82,8 @@ const prepareViewProps = async (
 				} else {
 					output.note[propName] = null;
 				}
+			} else if (dep === 'note.body' && note.is_locked) {
+				output.note[propName] = '';
 			} else {
 				// The notes in the state only contain the properties defined in
 				// Note.previewFields(). It means that if a view request a

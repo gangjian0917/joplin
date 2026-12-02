@@ -62,4 +62,21 @@ describe('codeBlockUtils', () => {
 		expect(editable.classList).not.toContain('joplin-code-block-wrapped');
 		expect(wrapButton.getAttribute('aria-pressed')).toBe('false');
 	});
+
+	test('does not add controls to code blocks cloned into TinyMCE selection scaffolding', () => {
+		const root = document.createElement('div');
+		root.innerHTML = `
+			<div class="mce-offscreen-selection" data-mce-bogus="all">
+				<div class="joplin-editable">
+					<pre class="joplin-source" data-joplin-source-open="\`\`\`js&#10;" data-joplin-source-close="&#10;\`\`\`">const x = 1;</pre>
+					<pre class="hljs"><code>const x = 1;</code></pre>
+				</div>
+			</div>
+		`;
+
+		addCodeBlockControls(root, jest.fn());
+
+		expect(root.querySelectorAll('.joplin-code-block-actions')).toHaveLength(0);
+		expect(root.querySelector('.joplin-editable').classList).not.toContain('joplin-code-block');
+	});
 });

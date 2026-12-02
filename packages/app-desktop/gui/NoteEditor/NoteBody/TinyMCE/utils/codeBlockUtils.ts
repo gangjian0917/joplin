@@ -41,6 +41,11 @@ export const addCodeBlockControls = (
 	for (const editable of root.querySelectorAll<HTMLElement>('.joplin-editable')) {
 		if (!isFencedCodeBlock(editable)) continue;
 
+		// TinyMCE clones contenteditable=false regions into an in-body
+		// `.mce-offscreen-selection` container to render their control selection.
+		// Those clones are selection scaffolding, not note content.
+		if (editable.closest('.mce-offscreen-selection')) continue;
+
 		editable.classList.add('joplin-code-block');
 		const renderedCode = editable.querySelector<HTMLElement>('pre.hljs');
 		if (renderedCode) {

@@ -45,4 +45,26 @@ describe('useEditDialog', () => {
 		expect(source.getAttribute('data-joplin-source-open')).toBe('```python\n');
 		expect(editor.fire).toHaveBeenCalled();
 	});
+
+	test('does not open an editor for a code block cloned into TinyMCE selection scaffolding', () => {
+		const root = document.createElement('div');
+		root.innerHTML = `
+			<div class="joplin-editable"><pre class="joplin-source" data-joplin-language="js" data-joplin-source-open="\`\`\`js&#10;" data-joplin-source-close="&#10;\`\`\`">const value = 1;</pre></div>
+			<div class="mce-offscreen-selection" data-mce-bogus="all">
+				<div class="joplin-editable"><pre class="joplin-source" data-joplin-language="js" data-joplin-source-open="\`\`\`js&#10;" data-joplin-source-close="&#10;\`\`\`">const value = 1;</pre></div>
+			</div>
+		`;
+		const clone = root.querySelector('.mce-offscreen-selection .joplin-editable');
+		const editor = {
+			fire: jest.fn(),
+			getBody: () => root,
+		} as unknown as Editor;
+		const markupToHtml = { current: jest.fn() } as unknown as RefObject<MarkupToHtmlHandler>;
+		const dispatchDidUpdate = jest.fn();
+		const { result } = renderHook(() => useEditDialog({ editor, markupToHtml, dispatchDidUpdate }));
+
+		act(() => result.current.editExisting(clone.querySelector('.joplin-source')));
+		expect(clone.querySelector('.joplin-code-block-editor')).toBeNull();
+		expect(markupToHtml.current).not.toHaveBeenCalled();
+	});
 });

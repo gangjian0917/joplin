@@ -264,7 +264,11 @@ const findEditableContainer = (node: Node) => {
 	if (node.nodeName.startsWith('#')) { // Not an element, e.g. #text
 		node = node.parentElement;
 	}
-	return (node as Element)?.closest('.joplin-editable');
+	const editable = (node as Element)?.closest('.joplin-editable');
+	// `.joplin-editable` elements inside `.mce-offscreen-selection` are clones TinyMCE
+	// creates to render the control selection, not the note's real content.
+	if (editable?.closest('.mce-offscreen-selection')) return null;
+	return editable;
 };
 
 const useEditDialog = ({

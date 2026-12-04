@@ -529,68 +529,6 @@ export default function(theme: RendererTheme, options: Options = null) {
 			color: #4caf50;
 		}
 
-		.mce-content-body .joplin-code-block-editor {
-			display: flex;
-			flex-direction: column;
-			gap: 8px;
-		}
-
-		.mce-content-body .joplin-code-block-editor:hover,
-		.mce-content-body .joplin-code-block-editor:focus,
-		.mce-content-body .joplin-code-block-editor:focus-within {
-			outline: none !important;
-			box-shadow: none !important;
-		}
-
-		.mce-content-body .joplin-code-block-editor-language {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-			color: ${theme.color};
-		}
-
-		.mce-content-body .joplin-code-block-editor-language select {
-			padding: 4px 8px;
-			border: 1px solid ${theme.codeBorderColor};
-			border-radius: 6px;
-			background-color: ${theme.backgroundColor};
-			color: ${theme.color};
-		}
-
-		.mce-content-body .joplin-code-block-editor-input {
-			box-sizing: border-box;
-			width: 100%;
-			min-height: 180px;
-			padding: 12px 14px;
-			border: 1px solid ${theme.codeBorderColor};
-			border-radius: 8px;
-			background-color: ${theme.backgroundColor};
-			color: ${theme.color};
-			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-			font-size: ${theme.codeFontSize};
-			resize: vertical;
-		}
-
-		.mce-content-body .joplin-code-block-editor-input:focus {
-			outline: none !important;
-			box-shadow: none !important;
-		}
-
-		.mce-content-body .joplin-code-block-editor-done {
-			align-self: flex-end;
-			padding: 6px 12px;
-			border: 1px solid #42c731;
-			border-radius: 6px;
-			background-color: #42c731;
-			color: #fff;
-			cursor: pointer;
-		}
-
-		.mce-content-body .joplin-code-block-editor-done:hover {
-			border-color: #37b52b;
-			background-color: #37b52b;
-		}
-
 		.mce-content-body.mce-content-readonly {
 			opacity: 0.5;
 		}

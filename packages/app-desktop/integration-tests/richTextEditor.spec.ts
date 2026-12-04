@@ -277,6 +277,30 @@ test.describe('richTextEditor', () => {
 		await codeEditor.waitFor();
 	});
 
+	test('editing a code block from its edit button accepts text input', async ({ mainWindow }) => {
+		const mainScreen = await new MainScreen(mainWindow).setup();
+		await mainScreen.createNewNote('Testing code blocks');
+
+		const editor = mainScreen.noteEditor;
+		const richTextEditor = await editor.showRichTextEditor();
+
+		await editor.toggleCodeBlockButton.click();
+		const codeEditor = richTextEditor.codeEditor;
+		await codeEditor.textArea.fill('Initial code');
+		await codeEditor.submit();
+
+		await richTextEditor.body.locator('.joplin-code-block-edit').click();
+		await codeEditor.waitFor();
+		await codeEditor.textArea.click();
+		await expect(codeEditor.textArea).toBeFocused();
+		await mainWindow.keyboard.press('ControlOrMeta+A');
+		await mainWindow.keyboard.type('Edited code');
+		await expect(codeEditor.textArea).toHaveValue('Edited code');
+
+		await codeEditor.submit();
+		await expect(richTextEditor.body.locator('pre.hljs')).toContainText('Edited code');
+	});
+
 	test('disabling tab indentation should also disable it in code dialogs', async ({ mainWindow, electronApp }) => {
 		const mainScreen = await new MainScreen(mainWindow).setup();
 		await mainScreen.createNewNote('Testing code blocks');

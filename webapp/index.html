@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#f7f7f7" />
+		<title>Notes</title>
+		<link rel="stylesheet" href="./styles.css" />
+	</head>
+	<body>
+		<div class="app-shell">
+			<aside class="sidebar" aria-label="文件夹">
+				<div class="sidebar-header">
+					<div class="brand">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h16v17H4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 8h10M7 12h10M7 16h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+						<span>备忘录</span>
+					</div>
+					<button class="icon-button" id="syncButton" title="同步" aria-label="同步">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-13.7-5.6L4 7M4 3v4h4M4 13a8 8 0 0 0 13.7 5.6L20 17m0 4v-4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</button>
+				</div>
+
+				<nav class="folder-list" id="folderList"></nav>
+
+				<div class="sidebar-footer">
+					<button class="footer-button" id="newFolderButton" hidden>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 13v4M10 15h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+						<span>新建文件夹</span>
+					</button>
+					<button class="footer-button" id="settingsButton">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M19 12l2-1-2-4-2 1-2-2V3h-6v3L7 8l-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 2v3h6v-3l2-2 2 1 2-4-2-1z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+						<span>同步设置</span>
+					</button>
+				</div>
+			</aside>
+
+			<section class="notes-panel" aria-label="备忘录列表">
+				<header class="notes-header">
+					<div class="search-box">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+						<input id="searchInput" type="search" placeholder="搜索" autocomplete="off" />
+					</div>
+					<div class="notes-heading">
+						<h1 id="viewTitle">所有备忘录</h1>
+						<button class="compose-button" id="newNoteButton" title="新建备忘录" aria-label="新建备忘录" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13.5 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+						</button>
+					</div>
+				</header>
+				<div class="notes-list" id="notesList"></div>
+			</section>
+
+			<main class="editor-panel" aria-label="备忘录内容">
+				<header class="editor-toolbar">
+					<button class="icon-button mobile-back" id="mobileBackButton" title="返回" aria-label="返回">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</button>
+					<div class="toolbar-actions">
+						<button class="icon-button" id="pinButton" title="置顶" aria-label="置顶" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 5 3 3v2H6v-2l3-3zM12 13v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</button>
+						<button class="icon-button" id="deleteButton" title="删除" aria-label="删除" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</button>
+						<button class="icon-button" id="moreButton" title="更多" aria-label="更多" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+						</button>
+					</div>
+				</header>
+				<div class="editor-meta" id="editorMeta"></div>
+				<div class="editor-content">
+					<input class="note-title" id="noteTitle" type="text" placeholder="备忘录标题" readonly />
+					<textarea class="note-body" id="noteBody" placeholder="备忘录内容" spellcheck="true" readonly></textarea>
+				</div>
+			</main>
+		</div>
+
+		<div class="modal-backdrop" id="settingsModal" hidden>
+			<section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+				<div class="modal-header">
+					<h2 id="settingsTitle">WebDAV 只读同步</h2>
+					<button class="icon-button" id="closeSettingsButton" aria-label="关闭">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+					</button>
+				</div>
+				<label>WebDAV 地址<input id="webdavUrl" type="url" placeholder="https://example.com/remote.php/dav/files/user/" /></label>
+				<label>用户名<input id="webdavUsername" autocomplete="username" /></label>
+				<label>WebDAV 密码<input id="webdavPassword" type="password" autocomplete="current-password" /></label>
+				<label>Joplin E2EE 主密钥密码（仅用于解密）<input id="masterKeyPassword" type="password" autocomplete="off" /></label>
+				<div class="modal-status" id="syncStatus">未连接</div>
+				<div class="modal-actions">
+					<button class="secondary-button" id="disconnectButton">断开连接</button>
+					<button class="primary-button" id="connectButton">连接并拉取</button>
+				</div>
+			</section>
+		</div>
+
+		<div class="toast" id="toast" role="status" aria-live="polite"></div>
+		<script src="./sjcl.js"></script>
+		<script src="./app.js"></script>
+	</body>
+</html>

@@ -6,7 +6,7 @@
 
 许可证仍是上游的 AGPL-3.0-or-later。
 
-直接下载最新的 Apple Silicon 安装包：[releases/Joplin-3.7.22-arm64.dmg](https://github.com/gangjian0917/joplin/raw/main/releases/Joplin-3.7.22-arm64.dmg)（2026-11-26 构建）。带日期的副本：[Joplin-3.7.22-20261126-arm64.dmg](https://github.com/gangjian0917/joplin/raw/main/releases/Joplin-3.7.22-20261126-arm64.dmg)。
+直接下载最新的 Apple Silicon 安装包：[releases/Joplin-3.7.22-arm64.dmg](https://github.com/gangjian0917/joplin/raw/main/releases/Joplin-3.7.22-arm64.dmg)（2026-12-21 构建）。带日期的副本：[Joplin-3.7.22-20261221-arm64.dmg](https://github.com/gangjian0917/joplin/raw/main/releases/Joplin-3.7.22-20261221-arm64.dmg)。
 
 ## 项目目标
 

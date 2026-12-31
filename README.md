@@ -15,6 +15,19 @@
 - 打包时去掉这台机器不会执行的运行时、语言包和调试文件。
 - 应用 ID 保持 `net.cozic.joplin-desktop`，可以直接替换官网安装的 `/Applications/Joplin.app`。笔记、WebDAV 同步和插件仍在 `~/Library/Application Support/Joplin`。
 
+## 网页版只读查看器
+
+`webapp/` 提供独立的浏览器版 Joplin 笔记查看器，通过 WebDAV 只读拉取笔记，并支持 Joplin E2EE 解密。按每批最多 20 个同步条目加载；列表滚动接近底部后再请求下一批，避免一次性下载全部笔记。
+
+本地预览可在仓库根目录运行：
+
+```bash
+cd webapp
+python3 -m http.server 4173
+```
+
+然后打开 `http://localhost:4173`，在“同步设置”中输入 WebDAV 地址和凭据；启用了 E2EE 的目录还需输入主密钥密码。WebDAV 服务需允许网页来源的 CORS `GET`、`PROPFIND` 请求及 `Authorization`、`Depth` 请求头，并使用浏览器信任的 HTTPS 证书。应用不会向 WebDAV 写入数据；已加载并解密的笔记会缓存在浏览器 `localStorage` 中。附件、标签等其他 Joplin 项目尚未支持。详细说明见 [webapp/README.md](webapp/README.md)。
+
 ## 已做的改动
 
 ### 界面
